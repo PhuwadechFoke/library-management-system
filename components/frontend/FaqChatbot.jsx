@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Bot, MessageCircle, Send, X, Loader2,
+  Bot, MessageCircle, Send, X,
   AlertCircle, Trash2, RefreshCw, Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import BatteryLoader from "@/components/BatteryLoader";
 import { suggestedQuestions } from "@/lib/chatbotFaq";
 
 const welcomeMessage = {
@@ -323,7 +324,7 @@ export default function FaqChatbot() {
                 className="rounded-xl"
               >
                 {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <BatteryLoader size="sm" label={false} />
                 ) : rateLimitCountdown !== null ? (
                   <span className="font-mono text-xs font-bold">{rateLimitCountdown}</span>
                 ) : (

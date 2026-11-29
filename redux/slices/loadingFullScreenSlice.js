@@ -5,6 +5,7 @@
 const { createSlice } = require("@reduxjs/toolkit");
 const initialState = {
   loading: false,
+  skeletonLoadingCount: 0,
 };
 
 const loadingFullScreenSlice = createSlice({
@@ -14,7 +15,14 @@ const loadingFullScreenSlice = createSlice({
     isLoading: (state, action) => {
       state.loading = action.payload;
     },
+    startSkeletonLoading: (state) => {
+      state.skeletonLoadingCount += 1;
+    },
+    stopSkeletonLoading: (state) => {
+      state.skeletonLoadingCount = Math.max(0, state.skeletonLoadingCount - 1);
+    },
   },
 });
-export const { isLoading } = loadingFullScreenSlice.actions;
+export const { isLoading, startSkeletonLoading, stopSkeletonLoading } =
+  loadingFullScreenSlice.actions;
 export default loadingFullScreenSlice.reducer;

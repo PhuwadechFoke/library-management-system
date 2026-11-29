@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { th } from "date-fns/locale";
 import toast from "react-hot-toast";
+import BatteryLoader from "@/components/BatteryLoader";
 
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState([]);
@@ -177,7 +178,7 @@ export default function NotificationBell() {
         <div className="max-h-80 overflow-y-auto">
           {loading ? (
             <div className="p-4 text-center text-sm text-muted-foreground">
-              กำลังโหลด...
+              <BatteryLoader size="xs" />
             </div>
           ) : notifications.length === 0 ? (
             <div className="p-4 text-center text-sm text-muted-foreground">
