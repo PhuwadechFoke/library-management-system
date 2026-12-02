@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import db from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
 import { getBookAvailabilityStatus } from "@/lib/bookAvailability";
+import { syncBookStockFromCopies } from "@/lib/bookCopies";
 
 // บังคับให้ Route นี้เป็น Dynamic เสมอเพื่อป้องกัน Error บน Vercel
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,9 @@ export async function GET(request, { params: { id } }) {
       where: { id },
       include: {
         book: true,
+        bookCopy: {
+          select: { id: true, copyCode: true, status: true, note: true },
+        },
         borrower: true,
         approver: true,
         returnApprover: true,
@@ -39,7 +43,15 @@ export async function GET(request, { params: { id } }) {
 export async function PUT(request, { params: { id } }) {
   try {
     const body = await request.json();
-    const { returnApproverId, returnDate, fine, damaged, status, bookId } = body;
+    const {
+      returnApproverId,
+      returnDate,
+      fine,
+      damaged,
+      status,
+      bookId,
+      markCopyDamaged,
+    } = body;
 
     // ตรวจสอบว่า returnApproverId มีอยู่จริง
     if (returnApproverId) {
@@ -62,6 +74,7 @@ export async function PUT(request, { params: { id } }) {
       where: { id },
       include: {
         book: true,
+        bookCopy: true,
         borrower: { include: { user: { select: { id: true } } } },
       },
     });
@@ -78,42 +91,53 @@ export async function PUT(request, { params: { id } }) {
       returnApproverId,
       returnDate,
       isReturned: nextIsReturned,
-      fine: parseInt(fine) || 0,
-      damaged: parseInt(damaged) || 0,
+      fine: parseInt(fine, 10) || 0,
+      damaged: parseInt(damaged, 10) || 0,
       status,
     };
 
-    // อัปเดตข้อมูลการยืมในฐานข้อมูล
-    const updatedBorrow = await db.borrow.update({
-      where: {
-        id,
-      },
-      data: updateData,
+    const bookIdToUpdate = bookId || currentBorrow.bookId;
+
+    const updatedBorrow = await db.$transaction(async (tx) => {
+      const savedBorrow = await tx.borrow.update({
+        where: { id },
+        data: updateData,
+      });
+
+      if (!currentBorrow.isReturned && (status === "RETURNED" || status === "LOST")) {
+        if (currentBorrow.bookCopyId) {
+          const nextCopyStatus =
+            status === "LOST"
+              ? "LOST"
+              : markCopyDamaged
+              ? "DAMAGED"
+              : "AVAILABLE";
+
+          await tx.bookCopy.update({
+            where: { id: currentBorrow.bookCopyId },
+            data: { status: nextCopyStatus },
+          });
+
+          await syncBookStockFromCopies(tx, bookIdToUpdate, { syncActive: true });
+        } else if (status === "RETURNED") {
+          const updatedBook = await tx.book.update({
+            where: { id: bookIdToUpdate },
+            data: { remaining: { increment: 1 } },
+          });
+          await tx.book.update({
+            where: { id: bookIdToUpdate },
+            data: {
+              active: updatedBook.remaining > 0,
+              availabilityStatus: getBookAvailabilityStatus(updatedBook.remaining),
+            },
+          });
+        }
+      }
+
+      return savedBorrow;
     });
 
     console.log("Updated Borrow:", updatedBorrow);
-
-    // อัปเดตข้อมูลจำนวนหนังสือคืนเข้าชั้นสต็อก (+1) และอัปเดตสถานะอัตโนมัติ
-    if (status === "RETURNED" && !currentBorrow.isReturned) {
-      const bookIdToUpdate = bookId || currentBorrow.bookId;
-      const updateBook = await db.$transaction(async (tx) => {
-        const updatedBook = await tx.book.update({
-          where: { id: bookIdToUpdate },
-          data: { remaining: { increment: 1 } },
-        });
-        await tx.book.update({
-          where: { id: bookIdToUpdate },
-          data: { active: updatedBook.remaining > 0 },
-        });
-        return tx.book.update({
-          where: { id: bookIdToUpdate },
-          data: {
-            availabilityStatus: getBookAvailabilityStatus(updatedBook.remaining),
-          },
-        });
-      });
-      console.log("Updated Book Stock:", updateBook);
-    }
 
     // ส่ง in-app notification ให้ผู้ยืมเมื่อสถานะเปลี่ยน
     const borrowerUserId = currentBorrow.borrower?.user?.id;

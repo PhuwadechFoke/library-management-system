@@ -1,14 +1,23 @@
 import db from "@/lib/db";
 import { NextResponse } from "next/server";
+import { normalizeCopyCodePrefix } from "@/lib/bookCopyFormat.mjs";
 
 export async function POST(request) {
   try {
-    const { title, slug, imageUrl, description, adminId } =
+    const { title, slug, copyCodePrefix, imageUrl, description, adminId } =
       await request.json();
+    const normalizedPrefix = normalizeCopyCodePrefix(copyCodePrefix);
+    if (!normalizedPrefix) {
+      return NextResponse.json(
+        { message: "กรุณากรอกรหัสนำหน้าเป็นตัวอักษรภาษาอังกฤษ 1-4 ตัว" },
+        { status: 400 }
+      );
+    }
     console.log(adminId);
     const newCategory = {
       title,
       slug,
+      copyCodePrefix: normalizedPrefix,
       imageUrl,
       description,
     };
@@ -46,8 +55,13 @@ export async function POST(request) {
   } catch (error) {
     console.log(error);
     return NextResponse.json(
-      { message: "เกิดข้อผิดพลาดในการสร้างหมวดหมู่", error },
-      { status: 500 }
+      {
+        message:
+          error.code === "P2002"
+            ? "รหัสนำหน้าหรือชื่อหมวดหมู่นี้ถูกใช้แล้ว"
+            : "เกิดข้อผิดพลาดในการสร้างหมวดหมู่",
+      },
+      { status: error.code === "P2002" ? 409 : 500 }
     );
   }
 }

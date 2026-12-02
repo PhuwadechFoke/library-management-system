@@ -17,6 +17,9 @@ export async function GET(request, { params: { id } }) {
       include: {
         items: {
           include: {
+            newBookCategory: {
+              select: { id: true, title: true },
+            },
             book: {
               select: {
                 id: true,
@@ -25,8 +28,32 @@ export async function GET(request, { params: { id } }) {
                 price: true,
                 imageUrl: true,
                 author: true,
+                description: true,
+                isbn: true,
+                callNumber: true,
                 quantity: true,
                 remaining: true,
+                availabilityStatus: true,
+                category: {
+                  select: { id: true, title: true },
+                },
+              },
+            },
+          },
+        },
+        receipt: {
+          include: {
+            copies: {
+              orderBy: { copyCode: "asc" },
+              include: {
+                book: {
+                  select: {
+                    id: true,
+                    title: true,
+                    callNumber: true,
+                    isbn: true,
+                  },
+                },
               },
             },
           },

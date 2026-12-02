@@ -72,10 +72,12 @@ Table Category {
   id String [pk]
   title String [not null]
   slug String [unique, not null]
+  copyCodePrefix String [unique]
   imageUrl String
   description String
   creatorId String
   book Book [not null]
+  newOrderItems BookOrderItem [not null]
   activities Activity [not null]
   createdAt DateTime [default: `now()`, not null]
   updatedAt DateTime
@@ -85,6 +87,10 @@ Table Book {
   id String [pk]
   title String [not null]
   slug String [unique, not null]
+  copyCodeSequence Int [not null]
+  lastCopySequence Int [not null, default: 0]
+  isbn String
+  callNumber String
   price Int [not null]
   quantity Int [not null]
   remaining Int [not null]
@@ -99,10 +105,34 @@ Table Book {
   reservations Reservation [not null]
   borrowings Borrow [not null]
   orderItems BookOrderItem [not null]
+  copies BookCopy [not null]
   categoryId String [not null]
   category Category [not null]
   createdAt DateTime [default: `now()`, not null]
   updatedAt DateTime
+
+  indexes {
+    (categoryId, copyCodeSequence) [unique]
+  }
+}
+
+Table BookCopy {
+  id String [pk]
+  copyCode String [unique, not null]
+  copySequence Int [not null]
+  bookId String [not null]
+  book Book [not null]
+  receiptId String
+  receipt BookReceipt
+  status BookCopyStatus [not null, default: 'AVAILABLE']
+  note String
+  borrows Borrow [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+
+  indexes {
+    (bookId, copySequence) [unique]
+  }
 }
 
 Table DepartmentBook {
@@ -134,6 +164,8 @@ Table Borrow {
   id String [pk]
   bookId String [not null]
   book Book [not null]
+  bookCopyId String
+  bookCopy BookCopy
   borrowerId String [not null]
   borrower UserProfile [not null]
   approverId String [not null]
@@ -210,8 +242,15 @@ Table BookOrderItem {
   id String [pk]
   orderId String [not null]
   order BookOrder [not null]
-  bookId String [not null]
-  book Book [not null]
+  bookId String
+  book Book
+  newBookTitle String
+  newBookAuthor String
+  newBookIsbn String
+  newBookCallNumber String
+  newBookCategoryId String
+  newBookCategory Category
+  newBookDescription String
   quantity Int [not null]
   unitPrice Int [not null]
   totalPrice Int [not null]
@@ -225,6 +264,7 @@ Table BookReceipt {
   note String
   receivedAt DateTime [default: `now()`, not null]
   order BookOrder [not null]
+  copies BookCopy [not null]
 }
 
 Enum UserRole {
@@ -236,6 +276,13 @@ Enum UserRole {
 Enum BookAvailabilityStatus {
   AVAILABLE
   UNAVAILABLE
+}
+
+Enum BookCopyStatus {
+  AVAILABLE
+  BORROWED
+  DAMAGED
+  LOST
 }
 
 Enum ActivityType {
@@ -286,7 +333,13 @@ Ref: Activity.borrowingId > Borrow.id
 
 Ref: Book.categoryId > Category.id
 
+Ref: BookCopy.bookId > Book.id [delete: Cascade]
+
+Ref: BookCopy.receiptId > BookReceipt.id [delete: Set Null]
+
 Ref: Borrow.bookId > Book.id
+
+Ref: Borrow.bookCopyId > BookCopy.id [delete: Set Null]
 
 Ref: Borrow.borrowerId > UserProfile.userId
 
@@ -305,5 +358,7 @@ Ref: Notification.userId > User.id [delete: Cascade]
 Ref: BookOrderItem.orderId > BookOrder.id [delete: Cascade]
 
 Ref: BookOrderItem.bookId > Book.id
+
+Ref: BookOrderItem.newBookCategoryId > Category.id [delete: Set Null]
 
 Ref: BookReceipt.orderId - BookOrder.id [delete: Cascade]

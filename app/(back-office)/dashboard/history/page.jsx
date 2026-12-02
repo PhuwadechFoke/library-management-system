@@ -7,10 +7,15 @@ import { useQuery } from "@tanstack/react-query";
 import PageHeaderNoAdd from "@/components/backoffice/PageHeaderNoAdd";
 import ExportReportButton from "@/components/backoffice/ExportReportButton";
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import Link from "next/link";
 
 export default function Page() {
+  const router = useRouter();
   const { data: borrows, isLoading: isBorrowsLoading } = useQuery({
     queryKey: ["borrows"],
     queryFn: () => getData("admin/borrows"),
@@ -19,6 +24,37 @@ export default function Page() {
   // Filter state
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [branchFilter, setBranchFilter] = useState("ALL");
+  const [scanCode, setScanCode] = useState("");
+  const [lookingUp, setLookingUp] = useState(false);
+
+  const handleLookupByCode = async (event) => {
+    event.preventDefault();
+    const trimmed = scanCode.trim();
+    if (!trimmed) return;
+    setLookingUp(true);
+    try {
+      const res = await fetch(
+        `/api/admin/book-copies/lookup?code=${encodeURIComponent(trimmed)}`
+      );
+      const result = await res.json();
+      if (!res.ok) {
+        toast.error(result.message || "ไม่พบรหัสหนังสือนี้");
+        return;
+      }
+      if (result.activeBorrow?.id) {
+        router.push(`/dashboard/history/borrow/${result.activeBorrow.id}`);
+      } else {
+        toast(
+          `เล่มรหัส ${result.copyCode} (${result.book?.title || ""}) สถานะ: ${result.status}`
+        );
+        router.push(`/dashboard/books/${result.bookId}/copies`);
+      }
+    } catch {
+      toast.error("ไม่สามารถค้นหารหัสหนังสือได้");
+    } finally {
+      setLookingUp(false);
+    }
+  };
 
   const statuses = [
     { value: "ALL", label: "ทั้งหมด" },
@@ -66,6 +102,25 @@ export default function Page() {
           </Button>
         </Link>
       </PageHeaderNoAdd>
+
+      {/* Scan / lookup book copy code for fast return */}
+      <form
+        onSubmit={handleLookupByCode}
+        className="flex flex-wrap items-center gap-2 mb-3 p-3 rounded-sm border bg-muted/20"
+      >
+        <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={scanCode}
+            onChange={(e) => setScanCode(e.target.value)}
+            placeholder="สแกน / กรอกรหัสเล่มเพื่อรับคืน เช่น B001-001"
+            className="pl-9 h-9 font-mono text-xs sm:text-sm"
+          />
+        </div>
+        <Button type="submit" size="sm" disabled={!scanCode.trim() || lookingUp}>
+          {lookingUp ? "กำลังค้นหา..." : "ค้นหา / รับคืนด้วยรหัสเล่ม"}
+        </Button>
+      </form>
 
       {/* Status filter buttons */}
       <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -123,7 +178,7 @@ export default function Page() {
           <DataTable
             data={filteredBorrows}
             columns={columns}
-            filterKeys={["borrowerName", "bookTitle", "borrowDate"]}
+            filterKeys={["borrowerName", "bookTitle", "bookCopyCode", "borrowDate"]}
           />
         )}
       </div>

@@ -106,6 +106,20 @@ export const columns = [
     },
   },
   {
+    header: ({ column }) => <TitleColumn column={column} title="รหัสเล่ม" />,
+    id: "copies",
+    cell: ({ row }) => {
+      const book = row.original;
+      return (
+        <Link href={`/dashboard/books/${book.id}/copies`} className="w-full">
+          <Button variant="outline" size="sm" className="min-w-24">
+            ดูรหัส ({book.copiesCount ?? book.quantity ?? 0})
+          </Button>
+        </Link>
+      );
+    },
+  },
+  {
     header: ({ column }) => <TitleColumn column={column} title="ยืมหนังสือ" />,
     id: "borrow",
     cell: ({ row }) => {

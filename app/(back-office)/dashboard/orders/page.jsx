@@ -56,7 +56,7 @@ const Page = () => {
           <DataTable
             data={orders || []}
             columns={columns}
-            filterKeys={["orderNumber", "status"]}
+            filterKeys={["orderNumber", "supplierName", "status"]}
           />
         )}
       </div>

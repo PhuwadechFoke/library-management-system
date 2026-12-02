@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Album,
   Book,
@@ -17,6 +18,8 @@ import { Skeleton } from "../ui/skeleton";
 import { adminSidebarLinks } from "@/lib/adminSidebarLinks";
 import LanguageSwitcher from "@/components/frontend/LanguageSwitcher";
 import { useLanguage } from "@/context/LanguageContext";
+import { getData } from "@/lib/getData";
+import PendingReceiptDot from "@/components/backoffice/PendingReceiptDot";
 // import { useRouter } from 'next/router';
 
 export default function AdminSidebar() {
@@ -24,6 +27,13 @@ export default function AdminSidebar() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const { t } = useLanguage();
+
+  const { data: pendingReceiptData } = useQuery({
+    queryKey: ["pending-book-receipt-count"],
+    queryFn: () => getData("admin/receipts/pending-count"),
+    refetchInterval: 30_000,
+  });
+  const pendingReceiptCount = pendingReceiptData?.count || 0;
 
   useEffect(() => {
     setLoading(false);
@@ -61,6 +71,9 @@ export default function AdminSidebar() {
             >
               <Icon className="mr-2 h-4 w-4 shrink-0" />
               <span>{t(item.title)}</span>
+              {item.href === "/dashboard/receipts" && (
+                <PendingReceiptDot count={pendingReceiptCount} />
+              )}
             </Link>
           );
         })}

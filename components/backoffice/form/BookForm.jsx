@@ -38,6 +38,8 @@ export default function BookForm({
   } = useForm({
     defaultValues: {
       title: updateData?.title ?? "",
+      isbn: updateData?.isbn ?? "",
+      callNumber: updateData?.callNumber ?? "",
       price: updateData?.price ?? 0,
       quantity: updateData?.quantity ?? 0,
       remaining: updateData?.remaining ?? 0,
@@ -133,6 +135,22 @@ export default function BookForm({
           errors={errors}
         />
         <div className="grid gap-2 grid-cols-2">
+          <TextInput
+            label="เลข ISBN"
+            name="isbn"
+            register={register}
+            errors={errors}
+            isRequired={false}
+          />
+          <TextInput
+            label="เลขหมู่หนังสือ (Call Number)"
+            name="callNumber"
+            register={register}
+            errors={errors}
+            isRequired={false}
+          />
+        </div>
+        <div className="grid gap-2 grid-cols-2">
           <SelectInput
             label="หมวดหมู่"
             name="categoryId"
@@ -151,6 +169,20 @@ export default function BookForm({
             />
           )}
         </div>
+        {!id && (
+          <div>
+            <TextInput
+              label="รหัสหนังสือหลัก (เช่น B001)"
+              name="mainBookCode"
+              register={register}
+              errors={errors}
+              isRequired={true}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              ใช้ตัวอักษรนำหน้าที่ตั้งไว้ในหมวดที่เลือก ระบบจะต่อเลขสำเนาให้อัตโนมัติ เช่น B001-001, B001-002
+            </p>
+          </div>
+        )}
 
         <TextAreaInput
           label="รายละเอียดหนังสือ"

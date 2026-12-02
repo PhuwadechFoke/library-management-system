@@ -1,5 +1,7 @@
 import db from "@/lib/db";
 import { NextResponse } from "next/server";
+import { normalizeCopyCodePrefix } from "@/lib/bookCopyFormat.mjs";
+import { recodeBookCopies } from "@/lib/bookCopies";
 
 export async function GET(request, { params: { id } }) {
   try {
@@ -77,8 +79,15 @@ export async function DELETE(request, { params: { id } }) {
 }
 export async function PUT(request, { params: { id } }) {
   try {
-    const { title, slug, imageUrl, description, adminId } =
+    const { title, slug, copyCodePrefix, imageUrl, description, adminId } =
       await request.json();
+    const normalizedPrefix = normalizeCopyCodePrefix(copyCodePrefix);
+    if (!normalizedPrefix) {
+      return NextResponse.json(
+        { message: "กรุณากรอกรหัสนำหน้าเป็นตัวอักษรภาษาอังกฤษ 1-4 ตัว" },
+        { status: 400 }
+      );
+    }
 
     const existingCategory = await db.category.findUnique({
       where: {
@@ -94,28 +103,51 @@ export async function PUT(request, { params: { id } }) {
         { status: 404 }
       );
     }
-    const updateCategory = await db.category.update({
-      where: {
-        id,
-      },
-      data: { title, slug, imageUrl, description },
+    const updateCategory = await db.$transaction(async (tx) => {
+      const updatedCategory = await tx.category.update({
+        where: { id },
+        data: {
+          title,
+          slug,
+          copyCodePrefix: normalizedPrefix,
+          imageUrl,
+          description,
+        },
+      });
+
+      if (existingCategory.copyCodePrefix !== normalizedPrefix) {
+        await recodeBookCopies(tx, {
+          categoryId: id,
+          copyCodePrefix: normalizedPrefix,
+        });
+      }
+
+      await tx.activity.create({
+        data: {
+          type: "UPDATE_CATEGORY",
+          categoryId: updatedCategory.id,
+          userProfileId: adminId,
+        },
+      });
+      return updatedCategory;
+    }, {
+      maxWait: 10_000,
+      timeout: 45_000,
     });
 
-    await db.activity.create({
-      data: {
-        type: "UPDATE_CATEGORY",
-        categoryId: updateCategory.id,
-        userProfileId: adminId,
-      },
-    });
     console.log("UPDATE_CATEGORY");
 
     return NextResponse.json(updateCategory);
   } catch (error) {
     console.log(error);
     return NextResponse.json(
-      { message: "เกิดข้อผิดพลาดในการอัพเดทหมวดหมู่", error },
-      { status: 500 }
+      {
+        message:
+          error.code === "P2002"
+            ? "รหัสนำหน้าหรือชื่อหมวดหมู่นี้ถูกใช้แล้ว"
+            : "เกิดข้อผิดพลาดในการอัพเดทหมวดหมู่",
+      },
+      { status: error.code === "P2002" ? 409 : 500 }
     );
   }
 }

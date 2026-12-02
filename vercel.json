@@ -6,6 +6,15 @@
     }
   ],
   "functions": {
+    "app/api/admin/books/route.js": {
+      "maxDuration": 60
+    },
+    "app/api/admin/books/[id]/route.js": {
+      "maxDuration": 60
+    },
+    "app/api/admin/receipts/route.js": {
+      "maxDuration": 60
+    },
     "app/api/cron/borrow-reminders/route.js": {
       "maxDuration": 60
     },

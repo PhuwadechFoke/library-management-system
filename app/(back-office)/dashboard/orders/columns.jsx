@@ -23,6 +23,13 @@ export const columns = [
     ),
   },
   {
+    accessorKey: "supplierName",
+    header: ({ column }) => (
+      <TitleColumn column={column} title="ร้านหนังสือ" className="-m-4 min-w-36" />
+    ),
+    cell: ({ row }) => row.original.supplierName || "-",
+  },
+  {
     accessorKey: "totalItems",
     header: ({ column }) => <TitleColumn column={column} title="จำนวนรายการ" />,
     cell: ({ row }) => {

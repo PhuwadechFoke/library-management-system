@@ -42,6 +42,26 @@ export const columns = [
     ),
   },
   {
+    accessorKey: "bookCopyCode",
+    header: ({ column }) => (
+      <TitleColumn
+        column={column}
+        title="รหัสเล่ม"
+        className="-m-4 min-w-28"
+      />
+    ),
+    cell: ({ row }) => {
+      const code = row.original.bookCopyCode;
+      return code ? (
+        <span className="font-mono text-xs px-2 py-0.5 rounded bg-muted">
+          {code}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">-</span>
+      );
+    },
+  },
+  {
     accessorKey: "borrowDate",
     header: ({ column }) => (
       <DateCreatedColumn column={column} title="วันที่ยืม" />

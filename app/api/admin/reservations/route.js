@@ -9,7 +9,15 @@ export async function GET() {
     const reservations = await db.reservation.findMany({
       orderBy: { createdAt: "desc" },
       include: {
-        book: true,
+        book: {
+          include: {
+            copies: {
+              where: { status: "AVAILABLE" },
+              orderBy: { copyCode: "asc" },
+              select: { id: true, copyCode: true },
+            },
+          },
+        },
         user: true,
       },
     });
@@ -21,6 +29,7 @@ export async function GET() {
         ...item,
         bookTitle: item.book?.title || "-",
         bookImageUrl: item.book?.imageUrl || "",
+        availableCopies: item.book?.copies || [],
         borrowerName,
         borrowerPhoneNumber: user?.phoneNumber || "-",
         borrowerCodeNumber: user?.codeNumber || "-",

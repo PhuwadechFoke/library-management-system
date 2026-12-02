@@ -26,6 +26,13 @@ enum BookAvailabilityStatus {
   UNAVAILABLE
 }
 
+enum BookCopyStatus {
+  AVAILABLE
+  BORROWED
+  DAMAGED
+  LOST
+}
+
 model User {
   id                String  @id @default(uuid())
   username          String?
@@ -112,14 +119,16 @@ model Activity {
 }
 
 model Category {
-  id          String  @id @default(uuid())
-  title       String
-  slug        String  @unique
-  imageUrl    String?
-  description String?
-  creatorId   String?
+  id              String  @id @default(uuid())
+  title           String
+  slug            String  @unique
+  copyCodePrefix  String? @unique
+  imageUrl        String?
+  description     String?
+  creatorId       String?
 
   book       Book[]
+  newOrderItems BookOrderItem[]
   activities Activity[]
 
   createdAt DateTime  @default(now())
@@ -130,6 +139,10 @@ model Book {
   id          String   @id @default(uuid())
   title       String
   slug        String   @unique
+  copyCodeSequence Int
+  lastCopySequence Int @default(0)
+  isbn        String?
+  callNumber  String?
   price       Int
   quantity    Int
   remaining   Int
@@ -145,12 +158,36 @@ model Book {
   reservations Reservation[]
   borrowings   Borrow[]
   orderItems   BookOrderItem[]
+  copies       BookCopy[]
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])
 
   createdAt DateTime  @default(now())
   updatedAt DateTime? @updatedAt
+
+  @@unique([categoryId, copyCodeSequence])
+}
+
+model BookCopy {
+  id        String         @id @default(uuid())
+  copyCode  String         @unique
+  copySequence Int
+  bookId    String
+  book      Book           @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  receiptId String?
+  receipt   BookReceipt?   @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+  status    BookCopyStatus @default(AVAILABLE)
+  note      String?
+
+  borrows Borrow[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookId, status])
+  @@index([receiptId])
+  @@unique([bookId, copySequence])
 }
 
 model DepartmentBook {
@@ -196,6 +233,8 @@ model Borrow {
   id               String       @id @default(uuid())
   bookId           String
   book             Book         @relation(fields: [bookId], references: [id])
+  bookCopyId       String?
+  bookCopy         BookCopy?    @relation(fields: [bookCopyId], references: [id], onDelete: SetNull)
   borrowerId       String
   borrower         UserProfile  @relation("borrower", fields: [borrowerId], references: [userId])
   approverId       String
@@ -216,6 +255,8 @@ model Borrow {
 
   createdAt DateTime  @default(now())
   updatedAt DateTime? @updatedAt
+
+  @@index([bookCopyId])
 }
 
 model BorrowReminder {
@@ -283,16 +324,25 @@ model BookOrder {
 }
 
 model BookOrderItem {
-  id         String    @id @default(uuid())
-  orderId    String
-  order      BookOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  bookId     String
-  book       Book      @relation(fields: [bookId], references: [id])
-  quantity   Int
-  unitPrice  Int
-  totalPrice Int
+  id                 String    @id @default(uuid())
+  orderId            String
+  order              BookOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bookId             String?
+  book               Book?     @relation(fields: [bookId], references: [id])
+  newBookTitle       String?
+  newBookAuthor      String?
+  newBookIsbn        String?
+  newBookCallNumber  String?
+  newBookCategoryId  String?
+  newBookCategory    Category? @relation(fields: [newBookCategoryId], references: [id], onDelete: SetNull)
+  newBookDescription String?
+  quantity           Int
+  unitPrice          Int
+  totalPrice         Int
 
   createdAt DateTime @default(now())
+
+  @@index([newBookCategoryId])
 }
 
 model BookReceipt {
@@ -302,5 +352,6 @@ model BookReceipt {
   note         String?
   receivedAt   DateTime @default(now())
 
-  order BookOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order  BookOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  copies BookCopy[]
 }

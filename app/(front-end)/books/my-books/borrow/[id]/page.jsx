@@ -67,6 +67,12 @@ export default function Page({ params: { id } }) {
                     <strong>ชื่อหนังสือ :</strong> {borrow.book.title}
                   </p>
                   <p>
+                    <strong>รหัสเล่มที่ยืม :</strong>{" "}
+                    <span className="font-mono font-semibold">
+                      {borrow?.bookCopy?.copyCode || "-"}
+                    </span>
+                  </p>
+                  <p>
                     <strong>ผู้แต่ง :</strong> {borrow.book.author}
                   </p>
                   <p>

@@ -1,6 +1,12 @@
 import db from "@/lib/db";
 import { NextResponse } from "next/server";
 import { getBookAvailabilityStatus } from "@/lib/bookAvailability";
+import {
+  allocateBookCodeSequence,
+  generateBookCopies,
+  recodeBookCopies,
+  syncBookStockFromCopies,
+} from "@/lib/bookCopies";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +17,36 @@ export async function GET(request, { params: { id } }) {
         id,
       },
       include: {
+        category: {
+          select: { id: true, title: true },
+        },
+        copies: {
+          orderBy: { copyCode: "asc" },
+          include: {
+            receipt: {
+              include: {
+                order: {
+                  select: { id: true, orderNumber: true, supplierName: true },
+                },
+              },
+            },
+            borrows: {
+              where: { isReturned: false },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              include: {
+                borrower: {
+                  select: {
+                    userId: true,
+                    prefix: true,
+                    fullName: true,
+                    codeNumber: true,
+                  },
+                },
+              },
+            },
+          },
+        },
         activities: true,
       },
     });
@@ -95,6 +131,8 @@ export async function PUT(request, { params: { id } }) {
     const {
       title,
       slug,
+      isbn,
+      callNumber,
       price,
       quantity,
       remaining,
@@ -109,6 +147,10 @@ export async function PUT(request, { params: { id } }) {
       where: {
         id,
       },
+      include: {
+        category: { select: { copyCodePrefix: true } },
+        copies: { orderBy: { copySequence: "desc" } },
+      },
     });
     if (!existingBook) {
       return NextResponse.json(
@@ -119,40 +161,112 @@ export async function PUT(request, { params: { id } }) {
         { status: 404 }
       );
     }
-    const updatedRemaining = parseInt(remaining) || 0;
-    const updateBook = await db.book.update({
-      where: {
-        id,
-      },
-      data: {
-        title,
-        slug,
-        price: parseInt(price) || 0,
-        quantity: parseInt(quantity) || 0,
-        remaining: updatedRemaining,
-        availabilityStatus: getBookAvailabilityStatus(updatedRemaining),
-        author,
-        imageUrl: imageUrls[0],
-        imageUrls,
-        description,
-        categoryId,
-      },
+
+    const targetQuantity = Math.max(0, parseInt(quantity, 10) || 0);
+    const currentCopiesCount = existingBook.copies.length;
+
+    const updateBook = await db.$transaction(async (tx) => {
+      const categoryChanged = categoryId !== existingBook.categoryId;
+      let copyCodeSequence = existingBook.copyCodeSequence;
+
+      if (categoryChanged) {
+        const newCategory = await tx.category.findUnique({
+          where: { id: categoryId },
+          select: { copyCodePrefix: true },
+        });
+        if (!newCategory?.copyCodePrefix) {
+          throw new Error("กรุณากำหนดรหัสหมวดก่อนย้ายหนังสือ");
+        }
+
+        copyCodeSequence = await allocateBookCodeSequence(tx, categoryId);
+        await tx.book.update({
+          where: { id },
+          data: { categoryId, copyCodeSequence },
+        });
+        await recodeBookCopies(tx, {
+          bookId: id,
+          copyCodePrefix: newCategory.copyCodePrefix,
+        });
+      }
+
+      if (targetQuantity > currentCopiesCount) {
+        await generateBookCopies(tx, {
+          bookId: id,
+          count: targetQuantity - currentCopiesCount,
+        });
+      } else if (targetQuantity < currentCopiesCount) {
+        const excessCount = currentCopiesCount - targetQuantity;
+        const removableCopies = existingBook.copies
+          .filter((c) => c.status === "AVAILABLE")
+          .slice(0, excessCount);
+
+        if (removableCopies.length < excessCount) {
+          throw new Error(
+            "ไม่สามารถลดจำนวนหนังสือต่ำกว่าจำนวนเล่มที่กำลังถูกยืมหรือบันทึกสถานะอื่นอยู่ได้"
+          );
+        }
+
+        await tx.bookCopy.deleteMany({
+          where: { id: { in: removableCopies.map((c) => c.id) } },
+        });
+      }
+
+      const updatedRemaining = Math.max(0, parseInt(remaining, 10) || 0);
+      await tx.book.update({
+        where: {
+          id,
+        },
+        data: {
+          title,
+          slug,
+          isbn: isbn?.trim() || null,
+          callNumber: callNumber?.trim() || null,
+          price: parseInt(price, 10) || 0,
+          quantity: targetQuantity,
+          remaining: updatedRemaining,
+          availabilityStatus: getBookAvailabilityStatus(updatedRemaining),
+          author,
+          imageUrl: imageUrls?.[0] || existingBook.imageUrl,
+          imageUrls,
+          description,
+          categoryId,
+          copyCodeSequence,
+        },
+      });
+
+      const synced = await syncBookStockFromCopies(tx, id);
+
+      if (adminId) {
+        await tx.activity.create({
+          data: {
+            type: "UPDATE_BOOK",
+            bookId: id,
+            userProfileId: adminId,
+          },
+        });
+      }
+
+      return synced;
+    }, {
+      maxWait: 10_000,
+      timeout: 45_000,
     });
 
-    await db.activity.create({
-      data: {
-        type: "UPDATE_BOOK",
-        bookId: updateBook.id,
-        userProfileId: adminId,
-      },
-    });
     console.log("UPDATE_BOOK");
-    return NextResponse.json(updateBook,{ status: 200 });
+    return NextResponse.json(updateBook, { status: 200 });
   } catch (error) {
     console.log(error);
+    const isValidationError =
+      error.message?.includes("ไม่สามารถลดจำนวนหนังสือ") ||
+      error.message?.includes("กรุณากำหนดรหัสหมวด");
     return NextResponse.json(
-      { message: "เกิดข้อผิดพลาดในการอัพเดทหนังสือ", error },
-      { status: 500 }
+      {
+        message: isValidationError
+          ? error.message
+          : "เกิดข้อผิดพลาดในการอัพเดทหนังสือ",
+        error: error.message,
+      },
+      { status: isValidationError ? 400 : 500 }
     );
   }
 }

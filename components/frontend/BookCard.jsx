@@ -18,7 +18,7 @@ export default function BookCard({ book, basePath = "/books" }) {
     >
       <div className="relative mx-auto aspect-[3/4] w-full overflow-hidden rounded-xl bg-muted/40 shadow-sm ring-1 ring-black/5 dark:ring-white/10">
         <Image
-          src={book.imageUrl}
+          src={book.imageUrl || "/library-reading.svg"}
           alt={book.title}
           fill
           sizes="(max-width: 640px) 42vw, (max-width: 1024px) 25vw, 18vw"

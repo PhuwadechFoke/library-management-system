@@ -41,7 +41,8 @@ export default function Page({ params: { id } }) {
   // State
   const [manualFine, setManualFine] = useState(0);
   const [totalFine, setTotalFine] = useState(0); 
-  const [isLost, setIsLost] = useState(false); 
+  const [isLost, setIsLost] = useState(false);
+  const [isDamaged, setIsDamaged] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
 
   if (borrowError) return <div className="p-6"> Error: {borrowError.message}</div>;
@@ -88,6 +89,7 @@ export default function Page({ params: { id } }) {
         data.fine = totalFine;
         data.damaged = manualFine;
         data.status = isLost ? "LOST" : "RETURNED";
+        data.markCopyDamaged = !isLost && isDamaged;
         data.bookId = borrow?.bookId;
     
         dispatch(isLoading(true));
@@ -176,6 +178,16 @@ export default function Page({ params: { id } }) {
                 <div className="w-2/3">
                   <p>
                     <strong>ชื่อหนังสือ :</strong> {borrow?.book?.title || "-"}
+                  </p>
+                  <p>
+                    <strong>รหัสเล่มที่ยืม :</strong>{" "}
+                    {borrow?.bookCopy?.copyCode ? (
+                      <Badge variant="secondary" className="font-mono">
+                        {borrow.bookCopy.copyCode}
+                      </Badge>
+                    ) : (
+                      "-"
+                    )}
                   </p>
                   <p>
                     <strong>ผู้แต่ง :</strong> {borrow?.book?.author || "-"}
@@ -290,9 +302,23 @@ export default function Page({ params: { id } }) {
                       type="checkbox"
                       className="toggle toggle-error toggle-xs sm:toggle-sm "
                       checked={isLost}
-                      onChange={(e) => setIsLost(e.target.checked)} 
+                      onChange={(e) => {
+                        setIsLost(e.target.checked);
+                        if (e.target.checked) setIsDamaged(false);
+                      }}
                     />
                   </div>
+                  {!isLost && (
+                    <div className="flex items-center space-x-2 mt-1">
+                      <strong>ชำรุด (งดให้ยืมต่อ) :</strong>{" "}
+                      <input
+                        type="checkbox"
+                        className="toggle toggle-warning toggle-xs sm:toggle-sm "
+                        checked={isDamaged}
+                        onChange={(e) => setIsDamaged(e.target.checked)}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

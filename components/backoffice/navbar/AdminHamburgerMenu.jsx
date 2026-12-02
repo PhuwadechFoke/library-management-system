@@ -17,10 +17,19 @@ import SwitchTheme from "@/components/SwitchTheme";
 import LanguageSwitcher from "@/components/frontend/LanguageSwitcher";
 import { useLanguage } from "@/context/LanguageContext";
 import { nameWebsite } from "@/lib/nameWebsite";
+import { useQuery } from "@tanstack/react-query";
+import { getData } from "@/lib/getData";
+import PendingReceiptDot from "@/components/backoffice/PendingReceiptDot";
 
 export default function AdminHamburgerMenu() {
   const pathname = usePathname();
   const { t } = useLanguage();
+  const { data: pendingReceiptData } = useQuery({
+    queryKey: ["pending-book-receipt-count"],
+    queryFn: () => getData("admin/receipts/pending-count"),
+  });
+  const pendingReceiptCount = pendingReceiptData?.count || 0;
+
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -56,12 +65,15 @@ export default function AdminHamburgerMenu() {
                     <div
                       className={
                         item.href === pathname
-                          ? "flex border-l-4 pl-2.5 mb-5 font-bold border-zinc-600 text-zinc-700 dark:text-zinc-400"
-                          : "flex mb-4"
+                          ? "flex w-full items-center border-l-4 pl-2.5 mb-5 font-bold border-zinc-600 text-zinc-700 dark:text-zinc-400"
+                          : "flex w-full items-center mb-4"
                       }
                     >
                       <Icon className="mr-2 w-4" />
                       <span>{t(item.title)}</span>
+                      {item.href === "/dashboard/receipts" && (
+                        <PendingReceiptDot count={pendingReceiptCount} />
+                      )}
                     </div>
                   </SheetClose>
                 </Link>

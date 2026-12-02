@@ -2,18 +2,24 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { getData } from "@/lib/getData";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { Eye, PackageCheck, QrCode, Search, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import moment from "moment";
 import "moment/locale/th";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
 import { useDispatch } from "react-redux";
 import { isLoading } from "@/redux/slices/loadingFullScreenSlice";
 import LocalizedText from "@/components/frontend/LocalizedText";
+import BookDetailPreviewModal from "@/components/backoffice/BookDetailPreviewModal";
+import BookCopyLabelsModal from "@/components/backoffice/BookCopyLabelsModal";
+import { BOOK_COPY_STATUS_META } from "@/lib/bookCopyFormat.mjs";
+import { resolveOrderItemBookDisplay } from "@/lib/orderHelpers.mjs";
 moment.locale("th");
 
 const statusMap = {
@@ -27,6 +33,9 @@ export default function Page({ params: { id } }) {
   const router = useRouter();
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
+  const [previewBook, setPreviewBook] = useState(null);
+  const [showLabelsModal, setShowLabelsModal] = useState(false);
+  const [copySearch, setCopySearch] = useState("");
 
   const {
     data: order,
@@ -36,6 +45,17 @@ export default function Page({ params: { id } }) {
     queryKey: ["order", id],
     queryFn: () => getData(`admin/orders/${id}`),
   });
+
+  const receiptCopies = useMemo(() => order?.receipt?.copies || [], [order]);
+  const filteredReceiptCopies = useMemo(() => {
+    const q = copySearch.trim().toLowerCase();
+    if (!q) return receiptCopies;
+    return receiptCopies.filter(
+      (c) =>
+        c.copyCode.toLowerCase().includes(q) ||
+        (c.book?.title || "").toLowerCase().includes(q)
+    );
+  }, [receiptCopies, copySearch]);
 
   if (orderError) return <div className="p-6">Error: {orderError.message}</div>;
 
@@ -75,6 +95,9 @@ export default function Page({ params: { id } }) {
           toast.success(`อัปเดตสถานะเป็น "${statusLabels[newStatus]}" สำเร็จ`);
           queryClient.invalidateQueries({ queryKey: ["order", id] });
           queryClient.invalidateQueries({ queryKey: ["orders"] });
+          queryClient.invalidateQueries({
+            queryKey: ["pending-book-receipt-count"],
+          });
           dispatch(isLoading(false));
         } catch (err) {
           toast.error("ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้");
@@ -180,40 +203,142 @@ export default function Page({ params: { id } }) {
                     <th className="text-left py-2 px-3">#</th>
                     <th className="text-left py-2 px-3">ชื่อหนังสือ</th>
                     <th className="text-left py-2 px-3">ผู้แต่ง</th>
+                    <th className="text-left py-2 px-3">ISBN / เลขหมู่</th>
                     <th className="text-right py-2 px-3">จำนวน</th>
                     <th className="text-right py-2 px-3">ราคา/เล่ม</th>
                     <th className="text-right py-2 px-3">รวม</th>
+                    <th className="text-right py-2 px-3">รายละเอียด</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {order.items?.map((item, index) => (
-                    <tr key={item.id} className="border-b">
-                      <td className="py-2 px-3">{index + 1}</td>
-                      <td className="py-2 px-3">{item.book?.title || "-"}</td>
-                      <td className="py-2 px-3">{item.book?.author || "-"}</td>
-                      <td className="py-2 px-3 text-right">{item.quantity}</td>
-                      <td className="py-2 px-3 text-right">
-                        {item.unitPrice?.toLocaleString()}
-                      </td>
-                      <td className="py-2 px-3 text-right">
-                        {item.totalPrice?.toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
+                  {order.items?.map((item, index) => {
+                    const displayBook = resolveOrderItemBookDisplay(item);
+                    return (
+                      <tr key={item.id} className="border-b">
+                        <td className="py-2 px-3">{index + 1}</td>
+                        <td className="py-2 px-3 font-medium">
+                          <span>{displayBook?.title || "-"}</span>
+                          {displayBook?.isNewBook && (
+                            <Badge className="ml-2 bg-blue-600/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 text-[10px]">
+                              หนังสือใหม่
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="py-2 px-3">{displayBook?.author || "-"}</td>
+                        <td className="py-2 px-3 text-xs font-mono text-muted-foreground">
+                          {displayBook?.isbn || "-"}
+                          {displayBook?.callNumber ? ` / ${displayBook.callNumber}` : ""}
+                        </td>
+                        <td className="py-2 px-3 text-right">{item.quantity}</td>
+                        <td className="py-2 px-3 text-right">
+                          {item.unitPrice?.toLocaleString()}
+                        </td>
+                        <td className="py-2 px-3 text-right">
+                          {item.totalPrice?.toLocaleString()}
+                        </td>
+                        <td className="py-2 px-3 text-right">
+                          {displayBook && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setPreviewBook(displayBook)}
+                            >
+                              <Eye className="w-4 h-4 mr-1" />
+                              ดูหนังสือ
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
                 <tfoot>
                   <tr className="font-semibold">
-                    <td colSpan={5} className="py-2 px-3 text-right">
+                    <td colSpan={6} className="py-2 px-3 text-right">
                       ยอดรวม :
                     </td>
                     <td className="py-2 px-3 text-right">
                       {order.totalAmount?.toLocaleString()} บาท
                     </td>
+                    <td />
                   </tr>
                 </tfoot>
               </table>
             </div>
           </div>
+
+          {/* รหัสหนังสือที่รับเข้าในล็อตนี้ */}
+          {receiptCopies.length > 0 && (
+            <div className="my-2 py-4 sm:py-6 px-6 border rounded-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-semibold">
+                    รหัสหนังสือที่รับเข้าจากคำสั่งซื้อนี้ ({receiptCopies.length} เล่ม)
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    รับเข้าเมื่อ {moment(order.receipt.receivedAt).format("lll")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative w-56">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={copySearch}
+                      onChange={(e) => setCopySearch(e.target.value)}
+                      placeholder="ค้นหารหัสเล่ม..."
+                      className="pl-9 h-9"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowLabelsModal(true)}
+                    className="gap-1.5"
+                  >
+                    <QrCode className="w-4 h-4" />
+                    พิมพ์ QR ทั้งหมด ({filteredReceiptCopies.length})
+                  </Button>
+                </div>
+              </div>
+
+              <div className="max-h-80 overflow-y-auto border rounded-sm">
+                <table className="w-full text-sm">
+                  <thead className="sticky top-0 bg-muted">
+                    <tr className="border-b text-left">
+                      <th className="py-2 px-3">#</th>
+                      <th className="py-2 px-3">รหัสเล่ม (Copy Code)</th>
+                      <th className="py-2 px-3">หนังสือ</th>
+                      <th className="py-2 px-3">สถานะปัจจุบัน</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredReceiptCopies.map((copy, idx) => {
+                      const statusMeta = BOOK_COPY_STATUS_META[copy.status] || {
+                        label: copy.status,
+                        className: "",
+                      };
+                      return (
+                        <tr key={copy.id} className="border-b">
+                          <td className="py-1.5 px-3 text-muted-foreground">{idx + 1}</td>
+                          <td className="py-1.5 px-3 font-mono font-semibold">
+                            {copy.copyCode}
+                          </td>
+                          <td className="py-1.5 px-3">{copy.book?.title || "-"}</td>
+                          <td className="py-1.5 px-3">
+                            <Badge variant="outline" className={statusMeta.className}>
+                              {statusMeta.label}
+                            </Badge>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {/* ปุ่มเปลี่ยนสถานะ */}
           {!isFinalStatus && (
@@ -237,6 +362,14 @@ export default function Page({ params: { id } }) {
                 )}
                 {currentStatus === "CONFIRMED" && (
                   <>
+                    {!order.receipt && (
+                      <Link href={`/dashboard/receipts/new?orderId=${order.id}`}>
+                        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5">
+                          <PackageCheck className="w-4 h-4" />
+                          รับหนังสือเข้าคลัง (สร้างรหัสเล่ม)
+                        </Button>
+                      </Link>
+                    )}
                     <Button
                       onClick={() => handleUpdateStatus("COMPLETED")}
                       className="bg-green-600 hover:bg-green-700 text-white"
@@ -256,6 +389,19 @@ export default function Page({ params: { id } }) {
           )}
         </div>
       )}
+
+      <BookDetailPreviewModal
+        isOpen={!!previewBook}
+        onClose={() => setPreviewBook(null)}
+        book={previewBook}
+      />
+
+      <BookCopyLabelsModal
+        isOpen={showLabelsModal}
+        onClose={() => setShowLabelsModal(false)}
+        copies={filteredReceiptCopies}
+        title={`รหัสหนังสือจากใบสั่งซื้อ ${order?.orderNumber || ""}`}
+      />
     </div>
   );
 }

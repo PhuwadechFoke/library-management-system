@@ -90,6 +90,19 @@ export default function CategoryForm({ updateData = {}, loading, adminId }) {
           errors={errors}
         />
 
+        <div>
+          <TextInput
+            label="รหัสนำหน้ารหัสเล่ม (เช่น B)"
+            name="copyCodePrefix"
+            register={register}
+            errors={errors}
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            ใช้ตัวอักษรภาษาอังกฤษ 1-4 ตัว ต้องไม่ซ้ำกับหมวดอื่น
+            การเปลี่ยนรหัสนี้จะเปลี่ยนรหัสเล่มในหมวดและต้องพิมพ์ป้าย QR ใหม่
+          </p>
+        </div>
+
         <TextAreaInput
           label="รายละเอียดหมวดหมู่"
           name="description"

@@ -272,7 +272,7 @@ export default function page() {
             <DataTable
               data={sortedBorrowRecords}
               columns={columns}
-              filterKeys={["bookTitle", "dueDate"]}
+              filterKeys={["bookTitle", "bookCopyCode", "dueDate"]}
             />
           )}
         </div>

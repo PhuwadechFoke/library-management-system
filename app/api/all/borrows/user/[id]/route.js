@@ -13,6 +13,7 @@ export async function GET(request, { params: { id } }) {
       },
       include: {
         book: true, // Assuming you want to include book details
+        bookCopy: { select: { id: true, copyCode: true, status: true } },
         borrower: true, // Assuming you want to include borrower details
         approver: true, // Assuming you want to include approver details
         returnApprover: true, // Assuming you want to include approver details
@@ -23,6 +24,7 @@ export async function GET(request, { params: { id } }) {
       return {
         ...item,
         bookTitle: item.book?.title || "",
+        bookCopyCode: item.bookCopy?.copyCode || "",
         borrowerName: `${item.borrower?.prefix || ""} ${
           item.borrower?.fullName || ""
         }`.trim(),

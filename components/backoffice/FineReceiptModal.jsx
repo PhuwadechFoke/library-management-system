@@ -80,6 +80,12 @@ export default function FineReceiptModal({
                 {borrow.book?.title}
               </span>
             </div>
+            {borrow.bookCopy?.copyCode && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">รหัสเล่ม:</span>
+                <span className="font-mono font-semibold">{borrow.bookCopy.copyCode}</span>
+              </div>
+            )}
           </div>
 
           {/* ตารางรายการค่าปรับ */}
