@@ -20,6 +20,7 @@ import LanguageSwitcher from "@/components/frontend/LanguageSwitcher";
 import { useLanguage } from "@/context/LanguageContext";
 import { getData } from "@/lib/getData";
 import PendingReceiptDot from "@/components/backoffice/PendingReceiptDot";
+import SupportChatQueueBadge, { useSupportChatQueueCount } from "@/components/backoffice/SupportChatQueueBadge";
 // import { useRouter } from 'next/router';
 
 export default function AdminSidebar() {
@@ -34,6 +35,7 @@ export default function AdminSidebar() {
     refetchInterval: 30_000,
   });
   const pendingReceiptCount = pendingReceiptData?.count || 0;
+  const supportChatQueueCount = useSupportChatQueueCount();
 
   useEffect(() => {
     setLoading(false);
@@ -73,6 +75,9 @@ export default function AdminSidebar() {
               <span>{t(item.title)}</span>
               {item.href === "/dashboard/receipts" && (
                 <PendingReceiptDot count={pendingReceiptCount} />
+              )}
+              {item.href === "/dashboard/support-chat" && (
+                <SupportChatQueueBadge count={supportChatQueueCount} />
               )}
             </Link>
           );

@@ -20,6 +20,7 @@ import { nameWebsite } from "@/lib/nameWebsite";
 import { useQuery } from "@tanstack/react-query";
 import { getData } from "@/lib/getData";
 import PendingReceiptDot from "@/components/backoffice/PendingReceiptDot";
+import SupportChatQueueBadge, { useSupportChatQueueCount } from "@/components/backoffice/SupportChatQueueBadge";
 
 export default function AdminHamburgerMenu() {
   const pathname = usePathname();
@@ -29,6 +30,7 @@ export default function AdminHamburgerMenu() {
     queryFn: () => getData("admin/receipts/pending-count"),
   });
   const pendingReceiptCount = pendingReceiptData?.count || 0;
+  const supportChatQueueCount = useSupportChatQueueCount();
 
   return (
     <Sheet>
@@ -73,6 +75,9 @@ export default function AdminHamburgerMenu() {
                       <span>{t(item.title)}</span>
                       {item.href === "/dashboard/receipts" && (
                         <PendingReceiptDot count={pendingReceiptCount} />
+                      )}
+                      {item.href === "/dashboard/support-chat" && (
+                        <SupportChatQueueBadge count={supportChatQueueCount} />
                       )}
                     </div>
                   </Link>
