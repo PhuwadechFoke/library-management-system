@@ -83,6 +83,7 @@ model SupportChatMessage {
   conversationId String
   authorId       String?
   isSystem       Boolean  @default(false)
+  staffReadAt    DateTime? @db.Timestamp(3)
   body           String   @db.VarChar(2000)
   createdAt      DateTime @default(now())
 

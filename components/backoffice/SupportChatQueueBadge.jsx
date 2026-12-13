@@ -11,12 +11,18 @@ export function useSupportChatQueueCount() {
     refetchIntervalInBackground: false,
     staleTime: 5_000,
   });
-  return data?.queuedCount || 0;
+  return {
+    queued: data?.queuedCount || 0,
+    unread: data?.unreadCount || 0,
+  };
 }
 
-export default function SupportChatQueueBadge({ count }) {
+export default function SupportChatQueueBadge({ counts }) {
+  const queued = counts?.queued || 0;
+  const unread = counts?.unread || 0;
+  const count = queued + unread;
   if (!count) return null;
-  const label = `${count} แชตรอรับเรื่อง`;
+  const label = `${queued} แชตรอรับเรื่อง, ${unread} ข้อความใหม่`;
 
   return (
     <span

@@ -39,6 +39,7 @@ Table SupportChatMessage {
   conversationId String [not null]
   authorId String
   isSystem Boolean [not null, default: false]
+  staffReadAt DateTime
   body String [not null]
   createdAt DateTime [default: `now()`, not null]
   conversation ChatConversation [not null]

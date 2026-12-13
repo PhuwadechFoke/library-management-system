@@ -19,7 +19,7 @@ export async function GET(request) {
   if (isStaffRole(session.user.role)) {
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
-    const [queued, assignedToMe, queuedCount, assignedCount] = await Promise.all([
+    const [queued, assignedToMe, queuedCount, assignedCount, unreadCount] = await Promise.all([
       db.chatConversation.findMany({
         where: { status: "QUEUED" },
         include: conversationInclude,
@@ -35,6 +35,17 @@ export async function GET(request) {
       }),
       db.chatConversation.count({ where: { status: "QUEUED" } }),
       db.chatConversation.count({ where: { status: "ASSIGNED", assignedToId: session.user.id } }),
+      db.supportChatMessage.count({
+        where: {
+          staffReadAt: null,
+          author: { is: { role: "USER" } },
+          conversation: { is: { status: "ASSIGNED", assignedToId: session.user.id } },
+        },
+      }).catch((error) => {
+        // Keep the inbox usable during a rolling deployment before the DB migration lands.
+        if (error?.code === "P2022") return 0;
+        throw error;
+      }),
     ]);
     const hasMore = queued.length > 50;
     const queuePage = hasMore ? queued.slice(0, 50) : queued;
@@ -42,6 +53,7 @@ export async function GET(request) {
       conversations: [...assignedToMe, ...queuePage],
       queuedCount,
       assignedCount,
+      unreadCount,
       nextCursor: hasMore ? queuePage.at(-1)?.id : null,
     });
   }

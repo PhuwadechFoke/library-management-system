@@ -30,7 +30,7 @@ export default function AdminHamburgerMenu() {
     queryFn: () => getData("admin/receipts/pending-count"),
   });
   const pendingReceiptCount = pendingReceiptData?.count || 0;
-  const supportChatQueueCount = useSupportChatQueueCount();
+  const supportChatCounts = useSupportChatQueueCount();
 
   return (
     <Sheet>
@@ -77,7 +77,7 @@ export default function AdminHamburgerMenu() {
                         <PendingReceiptDot count={pendingReceiptCount} />
                       )}
                       {item.href === "/dashboard/support-chat" && (
-                        <SupportChatQueueBadge count={supportChatQueueCount} />
+                        <SupportChatQueueBadge counts={supportChatCounts} />
                       )}
                     </div>
                   </Link>

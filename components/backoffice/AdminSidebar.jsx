@@ -35,7 +35,7 @@ export default function AdminSidebar() {
     refetchInterval: 30_000,
   });
   const pendingReceiptCount = pendingReceiptData?.count || 0;
-  const supportChatQueueCount = useSupportChatQueueCount();
+  const supportChatCounts = useSupportChatQueueCount();
 
   useEffect(() => {
     setLoading(false);
@@ -77,7 +77,7 @@ export default function AdminSidebar() {
                 <PendingReceiptDot count={pendingReceiptCount} />
               )}
               {item.href === "/dashboard/support-chat" && (
-                <SupportChatQueueBadge count={supportChatQueueCount} />
+                <SupportChatQueueBadge counts={supportChatCounts} />
               )}
             </Link>
           );

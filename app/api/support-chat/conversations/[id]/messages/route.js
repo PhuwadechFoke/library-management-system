@@ -29,6 +29,23 @@ export async function GET(_request, { params }) {
     take: 100,
     include: { author: { select: { id: true, username: true, role: true } } },
   });
+  if (isStaffRole(session.user.role)) {
+    const latestVisibleMemberMessage = messages.find((message) => message.author?.role === "USER");
+    if (latestVisibleMemberMessage) {
+      await db.supportChatMessage.updateMany({
+        where: {
+          conversationId: params.id,
+          staffReadAt: null,
+          author: { is: { role: "USER" } },
+          createdAt: { lte: latestVisibleMemberMessage.createdAt },
+        },
+        data: { staffReadAt: new Date() },
+      }).catch((error) => {
+        // Older production databases can still serve the chat while the read-tracking migration deploys.
+        if (error?.code !== "P2022") throw error;
+      });
+    }
+  }
   return NextResponse.json({ conversation: access.conversation, messages: messages.reverse() });
 }
 
