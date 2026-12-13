@@ -13,8 +13,36 @@ Table User {
   role UserRole [not null, default: 'USER']
   userProfile UserProfile
   notifications Notification [not null]
+  supportChatsAsUser ChatConversation [not null]
+  supportChatsAsStaff ChatConversation [not null]
+  supportChatMessages SupportChatMessage [not null]
   createdAt DateTime [default: `now()`, not null]
   updatedAt DateTime
+}
+
+Table ChatConversation {
+  id String [pk]
+  userId String [not null]
+  assignedToId String
+  status SupportChatStatus [not null, default: 'QUEUED']
+  subject String [not null, default: 'สอบถามบรรณารักษ์']
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  resolvedAt DateTime
+  user User [not null]
+  assignedTo User
+  messages SupportChatMessage [not null]
+}
+
+Table SupportChatMessage {
+  id String [pk]
+  conversationId String [not null]
+  authorId String
+  isSystem Boolean [not null, default: false]
+  body String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  conversation ChatConversation [not null]
+  author User
 }
 
 Table UserProfile {
@@ -285,6 +313,12 @@ Enum BookCopyStatus {
   LOST
 }
 
+Enum SupportChatStatus {
+  QUEUED
+  ASSIGNED
+  RESOLVED
+}
+
 Enum ActivityType {
   CREATE_BOOK
   UPDATE_BOOK
@@ -314,6 +348,14 @@ Enum OrderStatus {
   COMPLETED
   CANCELLED
 }
+
+Ref: ChatConversation.userId > User.id [delete: Cascade]
+
+Ref: ChatConversation.assignedToId > User.id [delete: Cascade]
+
+Ref: SupportChatMessage.conversationId > ChatConversation.id [delete: Cascade]
+
+Ref: SupportChatMessage.authorId > User.id [delete: Cascade]
 
 Ref: UserProfile.userId - User.id [delete: Cascade]
 

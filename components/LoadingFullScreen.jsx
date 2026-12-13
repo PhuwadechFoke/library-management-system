@@ -14,7 +14,7 @@ export default function LoadingFullScreen({ children }) {
   useEffect(() => {
     const timer = setTimeout(
       () => setShowLoader(isLoading),
-      isLoading ? 200 : 300
+      isLoading ? 100 : 300
     );
 
     return () => clearTimeout(timer);
@@ -24,7 +24,7 @@ export default function LoadingFullScreen({ children }) {
     <div className="relative min-h-screen">
       {children}
       {showLoader && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/75 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950">
           <BatteryLoader />
         </div>
       )}

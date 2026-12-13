@@ -45,9 +45,52 @@ model User {
   role        UserRole     @default(USER)
   userProfile UserProfile?
   notifications Notification[]
+  supportChatsAsUser ChatConversation[] @relation("SupportChatUser")
+  supportChatsAsStaff ChatConversation[] @relation("SupportChatStaff")
+  supportChatMessages SupportChatMessage[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime? @updatedAt
+}
+
+enum SupportChatStatus {
+  QUEUED
+  ASSIGNED
+  RESOLVED
+}
+
+model ChatConversation {
+  id           String           @id @default(uuid())
+  userId       String
+  assignedToId String?
+  status       SupportChatStatus @default(QUEUED)
+  subject      String           @default("สอบถามบรรณารักษ์")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  resolvedAt   DateTime?
+
+  user       User                @relation("SupportChatUser", fields: [userId], references: [id], onDelete: Cascade)
+  assignedTo User?               @relation("SupportChatStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages   SupportChatMessage[]
+
+  @@index([status, createdAt])
+  @@index([assignedToId, status, updatedAt])
+  @@index([userId, status])
+}
+
+model SupportChatMessage {
+  id             String   @id @default(uuid())
+  conversationId String
+  authorId       String?
+  isSystem       Boolean  @default(false)
+  body           String   @db.VarChar(2000)
+  createdAt      DateTime @default(now())
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User?            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([authorId, createdAt])
 }
 
 model UserProfile {

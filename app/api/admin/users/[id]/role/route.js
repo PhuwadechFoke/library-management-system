@@ -23,15 +23,18 @@ export async function PATCH(request, { params: { id } }) {
       );
     }
 
-    // Prevent admin from changing their own role
-    if (session.user.id === id) {
+    // Safely parse JSON body
+    let body = {};
+    try {
+      body = await request.json();
+    } catch {
       return NextResponse.json(
-        { message: "ไม่สามารถเปลี่ยนบทบาทของตัวเองได้" },
-        { status: 409 }
+        { message: "รูปแบบข้อมูลไม่ถูกต้อง" },
+        { status: 400 }
       );
     }
 
-    const { role } = await request.json();
+    const { role } = body;
 
     // Validate role value
     if (!role || !["ADMIN", "LIBRARIAN", "USER"].includes(role)) {
@@ -41,22 +44,45 @@ export async function PATCH(request, { params: { id } }) {
       );
     }
 
-    // Check if user exists
-    const user = await db.user.findUnique({
+    // Check if user exists by User.id or UserProfile.id / UserProfile.userId
+    let targetUser = await db.user.findUnique({
       where: { id },
       select: { id: true, role: true },
     });
 
-    if (!user) {
+    if (!targetUser) {
+      const profile = await db.userProfile.findFirst({
+        where: {
+          OR: [{ id }, { userId: id }],
+        },
+        select: { userId: true },
+      });
+      if (profile?.userId) {
+        targetUser = await db.user.findUnique({
+          where: { id: profile.userId },
+          select: { id: true, role: true },
+        });
+      }
+    }
+
+    if (!targetUser) {
       return NextResponse.json(
         { message: "ไม่พบผู้ใช้งานนี้" },
         { status: 404 }
       );
     }
 
+    // Prevent admin from changing their own role
+    if (session.user.id === targetUser.id) {
+      return NextResponse.json(
+        { message: "ไม่สามารถเปลี่ยนบทบาทของตัวเองได้" },
+        { status: 409 }
+      );
+    }
+
     // Update the user's role
     const updatedUser = await db.user.update({
-      where: { id },
+      where: { id: targetUser.id },
       data: { role },
       select: { id: true, role: true },
     });

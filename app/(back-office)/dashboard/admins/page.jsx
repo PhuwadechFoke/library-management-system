@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import PageHeaderNoAdd from "@/components/backoffice/PageHeaderNoAdd";
 
 const Page = () => {
-  const { data: books, isLoading, error } = useQuery({
+  const { data: admins, isLoading, error } = useQuery({
     queryKey: ["admin_users"],
     queryFn: () => getData("admin/users/admin"),
   });
@@ -29,7 +29,7 @@ const Page = () => {
           <div>เกิดข้อผิดพลาด: {error.message}</div>
         ) : (
           <DataTable
-            data={books || []}
+            data={admins || []}
             columns={columns}
             filterKeys={["username","fullName"]}
           />

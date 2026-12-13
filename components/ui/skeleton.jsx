@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { cn } from "@/lib/utils"
 import {
@@ -13,26 +13,18 @@ function Skeleton({
   ...props
 }) {
   const dispatch = useDispatch();
-  const tracked = useRef(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      tracked.current = true;
-      dispatch(startSkeletonLoading());
-    }, 160);
+    dispatch(startSkeletonLoading());
 
     return () => {
-      clearTimeout(timer);
-      if (tracked.current) {
-        tracked.current = false;
-        dispatch(stopSkeletonLoading());
-      }
+      dispatch(stopSkeletonLoading());
     };
   }, [dispatch]);
 
   return (
     <div
-      className={cn("animate-pulse rounded-md bg-muted", className)}
+      className={cn("rounded-md bg-muted", className)}
       {...props}
     />
   );

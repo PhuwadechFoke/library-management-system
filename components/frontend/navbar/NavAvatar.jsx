@@ -47,7 +47,7 @@ export function NavAvatar({ session }) {
     return <Skeleton className="w-[40px] h-[40px] rounded-full border" />;
   return (
     <Sheet>
-      <SheetTrigger>
+      <SheetTrigger aria-label="Open profile and account settings">
         <Avatar>
           <AvatarImage src={profileImage} alt={username} className="object-cover" />
           <AvatarFallback className="text-xl border object-cover">{initial}</AvatarFallback>

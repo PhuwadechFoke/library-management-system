@@ -35,7 +35,7 @@ export default function AdminHamburgerMenu() {
       <SheetTrigger asChild>
         <button
           type="button"
-          aria-label="เปิดเมนูผู้ดูแลระบบ"
+          aria-label="Open admin navigation menu"
           className="group relative inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-red-900/15 bg-white/75 text-red-900 shadow-sm shadow-red-950/5 backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-red-800/30 hover:bg-red-50 hover:shadow-md hover:shadow-red-950/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700/50 focus-visible:ring-offset-2 active:translate-y-0 dark:border-white/10 dark:bg-zinc-900/75 dark:text-red-200 dark:hover:bg-red-950/50"
         >
           <span className="absolute inset-0 origin-left scale-x-0 bg-gradient-to-r from-red-700/10 to-amber-500/10 transition-transform duration-300 group-hover:scale-x-100" />
@@ -44,7 +44,7 @@ export default function AdminHamburgerMenu() {
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="rounded-r-3xl border-border/70 bg-background/95 shadow-2xl backdrop-blur-xl"
+        className="rounded-r-3xl border-border/70 bg-background/95 p-5 shadow-2xl backdrop-blur-xl sm:p-6"
       >
         <SheetHeader className={" relative"}>
           <SwitchTheme
@@ -55,18 +55,18 @@ export default function AdminHamburgerMenu() {
             <BookText className="mr-1 w-5 shrink-0" /> {nameWebsite}
           </SheetTitle>
         </SheetHeader>
-        <div className="flex flex-col items-center mt-4 relative">
-          <div>
+        <div className="relative mt-4 flex flex-col">
+          <div className="w-full">
             {adminSidebarLinks.map((item, i) => {
               const Icon = item.icon;
               return (
-                <Link href={item.href} key={i} className="flex flex-col">
-                  <SheetClose>
+                <SheetClose asChild key={i}>
+                  <Link href={item.href} className="block w-full">
                     <div
                       className={
                         item.href === pathname
-                          ? "flex w-full items-center border-l-4 pl-2.5 mb-5 font-bold border-zinc-600 text-zinc-700 dark:text-zinc-400"
-                          : "flex w-full items-center mb-4"
+                          ? "mb-1 flex min-h-11 w-full items-center rounded-lg border-l-4 border-zinc-600 bg-muted/60 pl-2.5 font-bold text-zinc-700 dark:text-zinc-400"
+                          : "mb-1 flex min-h-11 w-full items-center rounded-lg px-3"
                       }
                     >
                       <Icon className="mr-2 w-4" />
@@ -75,8 +75,8 @@ export default function AdminHamburgerMenu() {
                         <PendingReceiptDot count={pendingReceiptCount} />
                       )}
                     </div>
-                  </SheetClose>
-                </Link>
+                  </Link>
+                </SheetClose>
               );
             })}
           </div>

@@ -339,10 +339,11 @@ export default function FaqChatbot() {
       {/* Toggle button */}
       <Button
         type="button" size="icon"
-        className="h-14 w-14 rounded-full shadow-lg transition-transform hover:scale-110"
+        className="group relative h-14 w-14 rounded-full shadow-lg transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
         onClick={() => setIsOpen((o) => !o)}
         aria-label={isOpen ? "ปิดแชท" : "เปิดแชท AI ผู้ช่วย"}
       >
+        {!isOpen && <span aria-hidden="true" className="invisible pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-full border border-red-900/10 bg-card/95 px-3 py-2 text-xs font-semibold text-foreground opacity-0 shadow-lg backdrop-blur transition-[opacity,transform,visibility] duration-200 group-hover:visible group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:visible group-focus-visible:translate-x-0 group-focus-visible:opacity-100 sm:text-sm">แชตบอท AI</span>}
         {isOpen ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
       </Button>
 

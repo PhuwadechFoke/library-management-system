@@ -73,8 +73,8 @@ export function CommandDialogDemo() {
         )}
       </p>
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <DialogTitle></DialogTitle>
-        <CommandInput placeholder="Type a command or search..." />
+        <DialogTitle className="sr-only">Search books</DialogTitle>
+        <CommandInput aria-label="Search books" placeholder="Type a command or search..." />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
           <CommandGroup heading="คำที่ค้นหา">

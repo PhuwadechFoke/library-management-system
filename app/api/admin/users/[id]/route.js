@@ -28,6 +28,7 @@ export async function PUT(request, { params: { id } }) {
       branch,
       description,
       profileImage,
+      role,
     } = await request.json();
     const normalizedUsername = typeof username === "string" ? username.trim() : "";
     const normalizedEmail = typeof emailAddress === "string" ? emailAddress.trim() : "";
@@ -42,16 +43,28 @@ export async function PUT(request, { params: { id } }) {
       return NextResponse.json({ message: "รูปแบบอีเมลไม่ถูกต้อง" }, { status: 400 });
     }
 
-    const existingProfile = await db.userProfile.findUnique({
+    let existingProfile = await db.userProfile.findUnique({
       where: { userId: id },
       select: { userId: true },
     });
+    let targetUserId = id;
+
+    if (!existingProfile) {
+      existingProfile = await db.userProfile.findUnique({
+        where: { id },
+        select: { userId: true },
+      });
+      if (existingProfile) {
+        targetUserId = existingProfile.userId;
+      }
+    }
+
     if (!existingProfile) {
       return NextResponse.json({ message: "ไม่พบผู้ใช้งานนี้" }, { status: 404 });
     }
 
     const emailOwner = await db.user.findFirst({
-      where: { email: normalizedEmail, id: { not: id } },
+      where: { email: normalizedEmail, id: { not: targetUserId } },
       select: { id: true },
     });
     if (emailOwner) {
@@ -84,16 +97,30 @@ export async function PUT(request, { params: { id } }) {
     }
 
     const updatedProfile = await db.$transaction(async (tx) => {
+      const userData = { username: normalizedUsername, email: normalizedEmail };
+      if (
+        role &&
+        ["ADMIN", "LIBRARIAN", "USER"].includes(role) &&
+        session.user.role === "ADMIN" &&
+        session.user.id !== targetUserId
+      ) {
+        userData.role = role;
+      }
+
       await tx.user.update({
-        where: { id },
-        data: { username: normalizedUsername, email: normalizedEmail },
+        where: { id: targetUserId },
+        data: userData,
       });
+
       return tx.userProfile.update({
-        where: { userId: id },
+        where: { userId: targetUserId },
         data: {
           username: normalizedUsername,
           emailAddress: normalizedEmail,
           ...optionalProfileFields,
+        },
+        include: {
+          user: { select: { id: true, role: true } },
         },
       });
     });
@@ -116,19 +143,31 @@ export async function PUT(request, { params: { id } }) {
 
 export async function GET(request, { params: { id } }) {
   try {
-    const userProfile = await db.userProfile.findUnique({
+    let userProfile = await db.userProfile.findUnique({
       where: {
         userId: id,
       },
-      // select: {
-      //   createdAt: true,
-      //   email: true,
-      //   id: true,
-      //   username: true,
-      //   role: true,
-      //   userProfile: true,
-      // },
+      include: {
+        user: { select: { id: true, role: true, email: true, username: true } },
+      },
     });
+
+    if (!userProfile) {
+      userProfile = await db.userProfile.findUnique({
+        where: { id },
+        include: {
+          user: { select: { id: true, role: true, email: true, username: true } },
+        },
+      });
+    }
+
+    if (!userProfile) {
+      return NextResponse.json(
+        { message: "ไม่พบผู้ใช้งานนี้" },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json(userProfile);
   } catch (error) {
     console.log(error);

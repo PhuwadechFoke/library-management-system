@@ -1,0 +1,2 @@
+ALTER TABLE "SupportChatMessage" ALTER COLUMN "authorId" DROP NOT NULL;
+ALTER TABLE "SupportChatMessage" ADD COLUMN "isSystem" BOOLEAN NOT NULL DEFAULT false;

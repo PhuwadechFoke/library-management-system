@@ -24,7 +24,7 @@ export function DataTableToolbar({ table, filterKeys }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         {filterKeys.map((key) => (
           <Input
@@ -32,7 +32,7 @@ export function DataTableToolbar({ table, filterKeys }) {
             placeholder={`${t("common.filter")} ${t(key)}...`}
             value={table.getColumn(key)?.getFilterValue() ?? ""}
             onChange={(event) => handleInputChange(key, event.target.value)}
-            className="h-9 w-[150px] sm:w-[200px] lg:w-[250px]"
+            className="h-10 w-full sm:h-9 sm:w-[200px] lg:w-[250px]"
           />
         ))}
 

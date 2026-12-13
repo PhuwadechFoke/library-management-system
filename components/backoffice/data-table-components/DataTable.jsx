@@ -63,7 +63,7 @@ export default function DataTable({ columns, data, filterKeys=[] }) {
     <div className="admin-table space-y-4">
       <DataTableToolbar table={table} filterKeys={filterKeys} />
       <div className="overflow-hidden rounded-2xl border border-border/70 bg-card/70 shadow-sm">
-        <Table>
+        <Table className="min-w-max sm:min-w-full">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

@@ -1,5 +1,6 @@
 "use client";
 
+import ActionColumn from "@/components/backoffice/data-table-columns/ActionColumn";
 import DateCreatedColumn from "@/components/backoffice/data-table-columns/DateCreatedColumn";
 import DateCreatedColumnCell from "@/components/backoffice/data-table-columns/DateCreatedColumnCell";
 import ImageColumn from "@/components/backoffice/data-table-columns/ImageColumn";
@@ -47,5 +48,22 @@ export const columns = [
     cell: ({ row }) => (
       <DateCreatedColumnCell row={row} accessorKey="createdAt" />
     ),
+  },
+  {
+    header: "จัดการ",
+    id: "actions",
+    cell: ({ row }) => {
+      const user = row.original;
+      const targetUserId = user.userId || user.user?.id || user.id;
+      return (
+        <ActionColumn
+          row={row}
+          title="ผู้ดูแลระบบ"
+          refreshQueryKey="admin_users"
+          endpoint={`admin/users/${targetUserId}`}
+          editEndpoint={`users/update/${targetUserId}`}
+        />
+      );
+    },
   },
 ];

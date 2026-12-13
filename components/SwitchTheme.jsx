@@ -29,6 +29,8 @@ const SwitchTheme = ({ customClass = "", inSheet = false }) => {
             variant="outline"
             className={`${customClass} bg-custom-text dark:bg-custom-background border border-custom-border text-zinc-100` }
             onClick={handleSwitchTheme}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
           >
             {theme === "dark" ? (
               <SunIcon className=" w-4 sm:w-3 " />
@@ -39,19 +41,22 @@ const SwitchTheme = ({ customClass = "", inSheet = false }) => {
         </div>
       ) : (
         <div className="flex items-center justify-center">
-          <div
+          <button
+            type="button"
             className={
-              "py-1 px-1 cursor-pointer rounded-lg text-black dark:text-white text-sm font-semibold transition-colors " +
+              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-black dark:text-white text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 " +
               customClass
             }
             onClick={handleSwitchTheme}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
           >
             {theme === "dark" ? (
               <SunIcon className=" w-4 h-4 sm:w-5 sm:h-5 " />
             ) : (
               <MoonIcon className=" w-4 h-4 sm:w-5 sm:h-5 " />
             )}
-          </div>
+          </button>
         </div>
       )}
     </div>

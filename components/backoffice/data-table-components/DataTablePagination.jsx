@@ -19,8 +19,8 @@ import { useLanguage } from "@/context/LanguageContext";
 export function DataTablePagination({ table }) {
   const { t } = useLanguage();
   return (
-    <div className="flex items-center justify-end px-2">
-      <div className="flex items-center space-x-6 lg:space-x-8">
+    <div className="flex items-center justify-center px-1 sm:justify-end sm:px-2">
+      <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:space-x-6 lg:space-x-8">
         <div className="flex items-center space-x-2">
         
           <p className="hidden sm:block text-sm font-medium">{t("common.rowsPerPage")}</p>
@@ -42,7 +42,7 @@ export function DataTablePagination({ table }) {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex w-[100px] items-center justify-center text-sm font-medium">
+        <div className="flex min-w-[90px] items-center justify-center text-xs font-medium sm:w-[100px] sm:text-sm">
           {t("common.page")} {table.getState().pagination.pageIndex + 1} {t("common.of")}{" "}
           {table.getPageCount()}
         </div>

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
+import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import ImageInput from "@/components/formInputs/ImageInput";
 import SelectInput from "@/components/formInputs/SelectInput";
@@ -29,9 +30,20 @@ const educationYears = ["1", "2", "3"].map((value) => ({
   title: value,
 }));
 
+const roleOptions = [
+  { id: "USER", title: "ผู้ใช้งาน (USER)" },
+  { id: "LIBRARIAN", title: "บรรณารักษ์ (LIBRARIAN)" },
+  { id: "ADMIN", title: "ผู้ดูแลระบบ (ADMIN)" },
+];
+
 export default function UserForm({ updateData }) {
   const router = useRouter();
   const dispatch = useDispatch();
+  const { data: session } = useSession();
+  const targetUserId = updateData?.userId || updateData?.id;
+  const canManageRoles = session?.user?.role === "ADMIN";
+  const isMe = session?.user?.id === targetUserId;
+
   const [imageUrl, setImageUrl] = useState(updateData?.profileImage || "");
   const {
     register,
@@ -41,6 +53,7 @@ export default function UserForm({ updateData }) {
     defaultValues: {
       username: updateData?.username || "",
       emailAddress: updateData?.emailAddress || "",
+      role: updateData?.user?.role || updateData?.role || "USER",
       prefix: updateData?.prefix || "",
       fullName: updateData?.fullName || "",
       codeNumber: updateData?.codeNumber || "",
@@ -55,7 +68,7 @@ export default function UserForm({ updateData }) {
   const onSubmit = async (data) => {
     dispatch(isLoading(true));
     try {
-      const response = await fetch(`/api/admin/users/${updateData.userId}`, {
+      const response = await fetch(`/api/admin/users/${targetUserId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...data, profileImage: imageUrl }),
@@ -68,7 +81,8 @@ export default function UserForm({ updateData }) {
       }
 
       await queryClient.invalidateQueries({ queryKey: ["users"] });
-      await queryClient.invalidateQueries({ queryKey: ["user", updateData.userId] });
+      await queryClient.invalidateQueries({ queryKey: ["admin_users"] });
+      await queryClient.invalidateQueries({ queryKey: ["user", targetUserId] });
       toast.success("อัพเดทข้อมูลผู้ใช้งานสำเร็จ");
       router.replace("/dashboard/users");
       router.refresh();
@@ -94,6 +108,15 @@ export default function UserForm({ updateData }) {
           register={register}
           errors={errors}
         />
+        {canManageRoles && !isMe ? (
+          <SelectInput
+            label="บทบาท / สิทธิ์การใช้งาน"
+            name="role"
+            register={register}
+            options={roleOptions}
+            isRequired={true}
+          />
+        ) : null}
         <SelectInput
           label="คำนำหน้า"
           name="prefix"
