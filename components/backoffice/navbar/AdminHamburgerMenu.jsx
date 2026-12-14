@@ -16,6 +16,7 @@ import { adminSidebarLinks } from "@/lib/adminSidebarLinks";
 import SwitchTheme from "@/components/SwitchTheme";
 import LanguageSwitcher from "@/components/frontend/LanguageSwitcher";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSession } from "next-auth/react";
 import { nameWebsite } from "@/lib/nameWebsite";
 import { useQuery } from "@tanstack/react-query";
 import { getData } from "@/lib/getData";
@@ -25,6 +26,10 @@ import SupportChatQueueBadge, { useSupportChatQueueCount } from "@/components/ba
 export default function AdminHamburgerMenu() {
   const pathname = usePathname();
   const { t } = useLanguage();
+  const { data: session } = useSession();
+  const visibleLinks = adminSidebarLinks.filter(
+    (item) => session?.user?.role === "ADMIN" || !item.adminOnly
+  );
   const { data: pendingReceiptData } = useQuery({
     queryKey: ["pending-book-receipt-count"],
     queryFn: () => getData("admin/receipts/pending-count"),
@@ -59,7 +64,7 @@ export default function AdminHamburgerMenu() {
         </SheetHeader>
         <div className="relative mt-4 flex flex-col">
           <div className="w-full">
-            {adminSidebarLinks.map((item, i) => {
+            {visibleLinks.map((item, i) => {
               const Icon = item.icon;
               return (
                 <SheetClose asChild key={i}>

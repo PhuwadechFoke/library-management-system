@@ -3,13 +3,21 @@ import { NextResponse } from "next/server";
 import { canReserveBook } from "@/lib/reservationValidation.mjs";
 import { createNotification, notifyAdmins } from "@/lib/notifications";
 import { syncBookAvailabilityStatus } from "@/lib/bookAvailability";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/authOptions";
 
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
 export async function POST(request) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return NextResponse.json({ message: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
     const { userId, bookId, numberOfDays } = await request.json();
+
+    if (userId !== session.user.id) {
+      return NextResponse.json({ message: "ไม่มีสิทธิ์จองในบัญชีผู้ใช้อื่น" }, { status: 403 });
+    }
 
     if (!userId || !bookId) {
       return NextResponse.json({ message: "ข้อมูลไม่ครบถ้วน" }, { status: 400 });

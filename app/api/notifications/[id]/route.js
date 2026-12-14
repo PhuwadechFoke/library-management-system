@@ -15,12 +15,13 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ message: "ID is required" }, { status: 400 });
     }
 
-    const notification = await db.notification.update({
-      where: { id: id },
+    const result = await db.notification.updateMany({
+      where: { id, userId: session.user.id },
       data: { isRead: true },
     });
+    if (!result.count) return NextResponse.json({ message: "ไม่พบการแจ้งเตือนนี้" }, { status: 404 });
 
-    return NextResponse.json({ message: "Marked as read", data: notification });
+    return NextResponse.json({ message: "Marked as read" });
   } catch (error) {
     console.error("Failed to update notification:", error);
     return NextResponse.json(

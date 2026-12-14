@@ -1,10 +1,18 @@
 import db from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/authOptions";
+import { isStaffRole } from "@/lib/userRoles";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
 export async function GET(request, { params: { id } }) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return NextResponse.json({ message: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+    if (session.user.id !== id && !isStaffRole(session.user.role)) {
+      return NextResponse.json({ message: "ไม่มีสิทธิ์ดูข้อมูลผู้ใช้งานนี้" }, { status: 403 });
+    }
     const userProfile = await db.userProfile.findUnique({
       where: {
         userId: id,
@@ -42,6 +50,11 @@ export async function GET(request, { params: { id } }) {
 }
 export async function PUT(request, { params: { id } }) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return NextResponse.json({ message: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+    if (session.user.id !== id) {
+      return NextResponse.json({ message: "ไม่มีสิทธิ์แก้ไขข้อมูลผู้ใช้งานนี้" }, { status: 403 });
+    }
     const {
       username,
       emailAddress,

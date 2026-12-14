@@ -24,6 +24,7 @@ export default function ResetPasswordForm() {
     const token = searchParams.get("token");
     const id = searchParams.get("id");
     data.id = id;
+    data.token = token;
     try {
       setLoading(true);
       const response = await fetch("/api/users/update-password", {

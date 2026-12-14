@@ -1,10 +1,15 @@
 import db from "@/lib/db";
 import { NextResponse } from "next/server";
 import { syncBookAvailabilityStatus } from "@/lib/bookAvailability";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/authOptions";
+import { isStaffRole } from "@/lib/userRoles";
 
 // api/admin/borrows/[id]/route.js
 export async function GET(request, { params: { id } }) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return NextResponse.json({ message: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
     const borrow = await db.borrow.findUnique({
       where: {
         id,
@@ -16,6 +21,10 @@ export async function GET(request, { params: { id } }) {
         returnApprover: true,
       },
     });
+
+    if (borrow && borrow.borrowerId !== session.user.id && !isStaffRole(session.user.role)) {
+      return NextResponse.json({ message: "ไม่มีสิทธิ์ดูรายการยืมนี้" }, { status: 403 });
+    }
 
     return NextResponse.json(borrow);
   } catch (error) {
@@ -30,6 +39,11 @@ export async function GET(request, { params: { id } }) {
 // api/admin/borrows/[id]/update
 export async function PUT(request, { params: { id } }) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return NextResponse.json({ message: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+    if (!isStaffRole(session.user.role)) {
+      return NextResponse.json({ message: "สำหรับเจ้าหน้าที่เท่านั้น" }, { status: 403 });
+    }
     const body = await request.json();
     const { returnApproverId, returnDate, fine, damaged, status, bookId } = body;
 

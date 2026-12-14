@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcrypt";
+import { createHash, randomBytes } from "node:crypto";
 import db from "@/lib/db";
-import { v4 as uuidv4 } from "uuid";
-import base64url from "base64url";
 import { render } from "@react-email/render";
 import nodemailer from "nodemailer";
 import EmailTemplate from "@/components/ui/email-template";
@@ -17,28 +15,21 @@ export async function PUT(request) {
         email,
       },
     });
-    if (!existingUser) {
-      return NextResponse.json(
-        {
-          data: null,
-          message: `ไม่พบผู้ใช้งานนี้`,
-        },
-        { status: 404 }
-      );
-    }
-    if (!existingUser.emailVerified) {
-      return NextResponse.json(
-        {
-          data: null,
-          message: `อีเมลนี้ยังไม่ได้ยืนยัน`,
-        },
-        { status: 404 }
-      );
-    }
-    //Generate Token
-    // Generate a random UUID (version 4)
-    const rawToken = uuidv4();
-    const token = base64url.encode(rawToken);
+    const genericResponse = NextResponse.json({
+      data: null,
+      message: "หากอีเมลนี้มีบัญชีที่ยืนยันแล้ว ระบบจะส่งลิงก์รีเซ็ตรหัสผ่านให้",
+    }, { status: 200 });
+    if (!existingUser || !existingUser.emailVerified) return genericResponse;
+
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    await db.user.update({
+      where: { id: existingUser.id },
+      data: {
+        passwordResetToken: tokenHash,
+        passwordResetExpires: new Date(Date.now() + 30 * 60 * 1000),
+      },
+    });
 
     const userId = existingUser.id;
     const subject = `คุณได้เปลี่ยนรหัสผ่านใหม่ในเว็บเซ็บของ ${nameWebsite} โปรดยืนยันบัญชีของคุณ`;
@@ -85,13 +76,7 @@ export async function PUT(request) {
       });
     });
 
-    return NextResponse.json(
-      {
-        data: null,
-        message: "อีเมลของคุณได้ถูกส่งเรียบร้อยแล้ว",
-      },
-      { status: 201 }
-    );
+    return genericResponse;
   } catch (error) {
     console.log(error);
     return NextResponse.json(

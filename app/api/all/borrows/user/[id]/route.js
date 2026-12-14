@@ -1,9 +1,17 @@
 import db from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/authOptions";
+import { isStaffRole } from "@/lib/userRoles";
 
 // api/admin/books
 export async function GET(request, { params: { id } }) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return NextResponse.json({ message: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+    if (session.user.id !== id && !isStaffRole(session.user.role)) {
+      return NextResponse.json({ message: "ไม่มีสิทธิ์ดูประวัติการยืมนี้" }, { status: 403 });
+    }
     const borrows = await db.borrow.findMany({
       orderBy: {
         createdAt: "desc",

@@ -21,7 +21,10 @@ export async function middleware(request) {
   }
 
   if (pathname.startsWith("/api/admin/")) {
-    if (pathname.match(/^\/api\/admin\/users\/[^/]+\/role\/?$/) && token.role !== "ADMIN") {
+    const isRoleManagement = pathname.match(/^\/api\/admin\/users\/[^/]+\/role\/?$/);
+    const isAdminListing = pathname === "/api/admin/users/admin" || pathname === "/api/admin/users/admin/";
+    const isBannerMutation = pathname === "/api/admin/banners" && request.method !== "GET";
+    if ((isRoleManagement || isAdminListing || isBannerMutation) && token.role !== "ADMIN") {
       return NextResponse.json(
         { message: "เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการสิทธิ์ได้" },
         { status: 403 }
@@ -41,6 +44,13 @@ export async function middleware(request) {
   if (pathname.startsWith("/dashboard/") || pathname === "/dashboard") {
     if (!isStaffRole(token.role)) {
       return redirectTo(request, "/home");
+    }
+    if (
+      token.role !== "ADMIN" &&
+      (pathname === "/dashboard/admins" || pathname.startsWith("/dashboard/admins/") ||
+        pathname === "/dashboard/banners" || pathname.startsWith("/dashboard/banners/"))
+    ) {
+      return redirectTo(request, "/dashboard");
     }
   }
 

@@ -41,7 +41,7 @@ export function NavAvatar({ session }) {
   const description = userProfile?.description || "";
   const profileImage = userProfile?.profileImage || "";
   const initial = generateInitials(username);
-  const roleAdmin = role === "ADMIN";
+  const isStaff = role === "ADMIN" || role === "LIBRARIAN";
 
   if (isLoading)
     return <Skeleton className="w-[40px] h-[40px] rounded-full border" />;
@@ -83,7 +83,7 @@ export function NavAvatar({ session }) {
           </div>
           <div className="flex justify-center items-center pb-4">
             <SheetTitle>
-              {roleAdmin ? "Admin" : ""} {username}
+              {role === "ADMIN" ? "Admin" : role === "LIBRARIAN" ? "บรรณารักษ์" : ""} {username}
             </SheetTitle>
           </div>
           <SheetDescription>{description}</SheetDescription>
@@ -137,11 +137,11 @@ export function NavAvatar({ session }) {
         <SheetFooter>
           <SheetClose
             className={`mt-4 sm:mt-6 flex ${
-              roleAdmin ? "flex-col" : ""
+              isStaff ? "flex-col" : ""
             } items-end justify-end gap-2`}
           >
             <div className="flex gap-2">
-              {roleAdmin && (
+              {isStaff && (
                 <a href={`/dashboard/?username=${username}&?id=${id}`}>
                   <div className="py-2.5 px-4 rounded-lg bg-zinc-900 dark:bg-zinc-50 hover:bg-zinc-800  dark:hover:bg-zinc-100 text-white dark:text-black text-sm font-semibold border">
                     แดชบอร์ด

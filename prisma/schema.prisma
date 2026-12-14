@@ -41,6 +41,8 @@ model User {
   emailVerified     Boolean @default(false)
   verificationToken String?
   lastUsedVerificationToken String?
+  passwordResetToken String?   @unique
+  passwordResetExpires DateTime?
 
   role        UserRole     @default(USER)
   userProfile UserProfile?

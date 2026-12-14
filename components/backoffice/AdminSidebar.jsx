@@ -18,6 +18,7 @@ import { Skeleton } from "../ui/skeleton";
 import { adminSidebarLinks } from "@/lib/adminSidebarLinks";
 import LanguageSwitcher from "@/components/frontend/LanguageSwitcher";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSession } from "next-auth/react";
 import { getData } from "@/lib/getData";
 import PendingReceiptDot from "@/components/backoffice/PendingReceiptDot";
 import SupportChatQueueBadge, { useSupportChatQueueCount } from "@/components/backoffice/SupportChatQueueBadge";
@@ -28,6 +29,10 @@ export default function AdminSidebar() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const { t } = useLanguage();
+  const { data: session } = useSession();
+  const visibleLinks = adminSidebarLinks.filter(
+    (item) => session?.user?.role === "ADMIN" || !item.adminOnly
+  );
 
   const { data: pendingReceiptData } = useQuery({
     queryKey: ["pending-book-receipt-count"],
@@ -57,7 +62,7 @@ export default function AdminSidebar() {
         <BookText className="mr-2 h-4 w-4" /> UDVC
       </h2>
       <div className="mt-2">
-        {adminSidebarLinks.map((item, i) => {
+        {visibleLinks.map((item, i) => {
           const Icon = item.icon;
           return (
             <Link
