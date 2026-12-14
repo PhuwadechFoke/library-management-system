@@ -87,9 +87,21 @@ export default function Page() {
         body: JSON.stringify({ userId: id, bookId: book.id, numberOfDays }),
       });
 
-      const result = await response.json();
+      const responseText = await response.text();
+      let result = null;
+      try {
+        result = responseText ? JSON.parse(responseText) : null;
+      } catch {
+        // Vercel or a proxy can return plain text for a failed function response.
+      }
       if (!response.ok) {
-        throw new Error(result.message || "ไม่สามารถจองหนังสือได้");
+        throw new Error(
+          result?.message ||
+            `ระบบจองหนังสือขัดข้อง (HTTP ${response.status}) กรุณาลองอีกครั้ง`
+        );
+      }
+      if (!result) {
+        throw new Error("ระบบจองหนังสือตอบกลับไม่ถูกต้อง กรุณาลองอีกครั้ง");
       }
 
       toast.success(`จอง "${book.title}" สำเร็จ (${numberOfDays} วัน)`);
